@@ -100,7 +100,8 @@ See [docs/architecture/overview.md](docs/architecture/overview.md) for layering,
 │   │   └── services/         # Application use-cases
 │   ├── alembic/              # Migrations (pgvector)
 │   └── tests/
-├── docker/                   # Dockerfiles + compose
+├── docker-compose.yml        # One-command full stack
+├── docker/                   # Dockerfiles
 ├── docs/                     # Architecture + screenshots
 ├── scripts/                  # Dev helpers + screenshot capture
 └── .github/workflows/        # CI
@@ -135,13 +136,47 @@ See [docs/architecture/overview.md](docs/architecture/overview.md) for layering,
 
 ---
 
-## Installation
+## Quick start (one Docker command)
+
+```bash
+git clone <your-repo-url> ai-team-os
+cd ai-team-os
+cp .env.example .env   # optional — compose has safe defaults
+docker compose up --build
+```
+
+That starts **Postgres + pgvector**, **Redis**, the **FastAPI** backend, and the **Next.js** frontend.
+
+| Service | URL |
+|---------|-----|
+| App | http://localhost:3000 |
+| API docs | http://localhost:8000/docs |
+| Health | http://localhost:8000/health |
+
+Open `/login` → **Continue with demo workspace** (or sign up against the API).
+
+Equivalent helper:
+
+```bash
+chmod +x scripts/docker-up.sh
+./scripts/docker-up.sh
+```
+
+Stop everything:
+
+```bash
+docker compose down
+```
+
+---
+
+## Installation (local, without full Docker stack)
 
 ### Prerequisites
 
 - Node.js 22+
 - Python 3.12+
-- Docker (for Postgres + pgvector)
+- Docker (for Postgres + pgvector at minimum)
 
 ### 1. Clone & env
 
@@ -151,10 +186,10 @@ cd ai-team-os
 cp .env.example .env
 ```
 
-### 2. Database
+### 2. Database only
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d db redis
+docker compose up -d db redis
 ```
 
 ### 3. Backend
@@ -174,20 +209,13 @@ API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 App: [http://localhost:3000](http://localhost:3000)
 
 **Demo mode:** open `/login` → **Continue with demo workspace** (works without the API).
-
-Or use the helper script:
-
-```bash
-chmod +x scripts/dev.sh
-./scripts/dev.sh
-```
 
 ---
 
@@ -211,27 +239,34 @@ See [`.env.example`](.env.example). Important keys:
 
 ## Docker setup
 
-Full stack:
+**Single command (recommended):**
+
+```bash
+docker compose up --build
+```
+
+Optional env file (API keys, secrets):
 
 ```bash
 cp .env.example .env
-docker compose -f docker/docker-compose.yml up --build
 ```
 
 Services:
 
-| Service | Port |
-|---------|------|
-| `web` | 3000 |
-| `api` | 8000 |
-| `db` | 5432 |
-| `redis` | 6379 |
+| Service | Port | Image / build |
+|---------|------|---------------|
+| `web` | 3000 | `docker/frontend.dev.Dockerfile` |
+| `api` | 8000 | `docker/backend.Dockerfile` (auto-migrates) |
+| `db` | 5432 | `pgvector/pgvector:pg16` |
+| `redis` | 6379 | `redis:7-alpine` |
+
+Production-style frontend image: `docker/frontend.Dockerfile` (standalone Next.js).
 
 ---
 
 ## Running locally (quick)
 
-1. `docker compose -f docker/docker-compose.yml up -d db`
+1. `docker compose up -d db`
 2. Backend: `uvicorn app.main:app --reload` (from `backend/` with venv)
 3. Frontend: `npm run dev` (from `frontend/`)
 4. Visit `/login` or use **Continue with demo workspace**

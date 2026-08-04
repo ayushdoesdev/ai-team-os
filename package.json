@@ -1,14 +1,18 @@
 {
   "name": "ai-team-os",
   "private": true,
-  "description": "AI Team OS monorepo — run frontend/backend from the repo root",
+  "description": "AI Team OS monorepo — run via Docker or local Node/Python",
   "scripts": {
     "dev": "npm run dev --prefix frontend",
     "dev:frontend": "npm run dev --prefix frontend",
     "build": "npm run build --prefix frontend",
     "lint": "npm run lint --prefix frontend",
     "typecheck": "npm run typecheck --prefix frontend",
-    "install:frontend": "npm ci --prefix frontend"
+    "install:frontend": "npm ci --prefix frontend",
+    "docker:up": "docker compose up --build",
+    "docker:up:detach": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   },
   "engines": {
     "node": ">=20"
