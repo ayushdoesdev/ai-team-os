@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+.env.local
+.env.*.local
+
+# Build
+dist/
+build/
+.next/
+out/
+*.egg-info/
+.eggs/
+*.egg
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+.pytest_cache/
+.nyc_output/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+docker-data/
+
+# Uploads / temp
+uploads/
+tmp/
+*.tmp
+
+# Secrets
+*.pem
+credentials.json
+service-account.json
+
+# Alembic
+# Keep migrations, ignore local versions if any
+
+# OS
+Thumbs.db
+
+# Misc
+*.bak
+.cache/
+.turbo/
