@@ -33,9 +33,21 @@ echo "==> Starting API on :8000"
 uvicorn app.main:app --reload --port 8000 &
 API_PID=$!
 
-echo "==> Starting frontend on :3000"
+echo "==> Installing frontend dependencies"
 cd "$ROOT/frontend"
-npm install
+if [[ ! -d node_modules/next ]]; then
+  echo "node_modules missing or incomplete — running npm ci"
+  npm ci
+else
+  npm install
+fi
+
+if [[ ! -x node_modules/.bin/next ]]; then
+  echo "ERROR: next binary still missing after install" >&2
+  exit 1
+fi
+
+echo "==> Starting frontend on :3000"
 NEXT_PUBLIC_DEMO_MODE=true npm run dev &
 WEB_PID=$!
 
