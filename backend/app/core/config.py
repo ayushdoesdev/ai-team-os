@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     )
 
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    TRUSTED_HOSTS: str = "*"
+    FORCE_HTTPS: bool = False
+    SENTRY_DSN: str = ""
 
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
@@ -57,8 +60,48 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = 6
 
     @property
+    def is_production(self) -> bool:
+        return self.APP_ENV.lower() in {"production", "prod"}
+
+    @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def trusted_hosts_list(self) -> list[str]:
+        return [h.strip() for h in self.TRUSTED_HOSTS.split(",") if h.strip()]
+
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def coerce_debug(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.lower() in {"1", "true", "yes", "on"}
+        return value
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: object) -> object:
+        """Accept Supabase / Railway postgres URLs and coerce to asyncpg."""
+        if not isinstance(value, str) or not value:
+            return value
+        url = value.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://") :]
+        if url.startswith("postgresql://") and "+asyncpg" not in url:
+            url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return url
+
+    @field_validator("DATABASE_URL_SYNC", mode="before")
+    @classmethod
+    def normalize_sync_database_url(cls, value: object) -> object:
+        if not isinstance(value, str) or not value:
+            return value
+        url = value.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://") :]
+        # Sync URL must not use asyncpg
+        url = url.replace("postgresql+asyncpg://", "postgresql://", 1)
+        return url
 
 
 @lru_cache
