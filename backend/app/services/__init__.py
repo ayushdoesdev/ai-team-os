@@ -100,9 +100,13 @@ class AuthService:
         self.session.add(sub)
         # Create personal workspace with default AI team
         workspace_service = WorkspaceService(self.session)
+        first = payload.full_name.split()[0]
         await workspace_service.create_for_owner(
             user,
-            WorkspaceCreate(name=f"{payload.full_name.split()[0]}'s Team", description="Personal workspace"),
+            WorkspaceCreate(
+                name=f"{first}'s Team",
+                description="Personal workspace",
+            ),
         )
         token = create_access_token(user.id, extra={"email": user.email})
         return user, token
@@ -449,11 +453,12 @@ class ChatService:
             citations = rag.citations(chunks)
 
         history_msgs = await self.messages.list_by_conversation(conversation_id)
-        history = [
-            {"role": m.role.value if m.role != MessageRole.TOOL else "assistant", "content": m.content}
-            for m in history_msgs
-            if m.role in {MessageRole.USER, MessageRole.ASSISTANT}
-        ]
+        history = []
+        for m in history_msgs:
+            if m.role not in {MessageRole.USER, MessageRole.ASSISTANT}:
+                continue
+            role = m.role.value if m.role != MessageRole.TOOL else "assistant"
+            history.append({"role": role, "content": m.content})
 
         workspace_agents = await self.agents.list_by_workspace(conversation.workspace_id)
         requested = [UUID(a) for a in conversation.agent_ids] if conversation.agent_ids else []
@@ -620,7 +625,9 @@ class AnalyticsService:
                     .group_by(Task.status)
                 )
             ).all()
-            tasks_by_status = {str(s.value if hasattr(s, "value") else s): c for s, c in status_rows}
+            tasks_by_status = {
+                str(s.value if hasattr(s, "value") else s): c for s, c in status_rows
+            }
             total_documents = (
                 await self.session.execute(
                     select(func.count()).select_from(Document).where(

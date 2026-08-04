@@ -81,12 +81,12 @@ def test_orchestrator_selection():
 
 
 def test_offline_embedding_dimension():
+    import asyncio
+
     from app.agents.runtime import OpenAIClient
 
     client = OpenAIClient(api_key="")
-    # Force offline path
-    import asyncio
 
-    vectors = asyncio.get_event_loop().run_until_complete(client.embed(["hello world"]))
+    vectors = asyncio.run(client.embed(["hello world"]))
     assert len(vectors) == 1
     assert len(vectors[0]) == 1536
