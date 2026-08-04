@@ -1,1 +1,343 @@
-# ai-team-os
+# AI Team OS
+
+**Hire an AI team. Ship real work.**
+
+AI Team OS is a production-ready SaaS workspace where users create AI employees — Software Engineer, Designer, QA, Product Manager, Researcher, Marketing Manager, Content Writer — that collaborate on projects through chat, kanban, files, and RAG-grounded answers.
+
+![Dashboard](docs/screenshots/02-dashboard.png)
+
+---
+
+## Overview
+
+AI Team OS gives product teams a multi-agent operating system:
+
+- Create workspaces and projects
+- Assign tasks on a drag-and-drop kanban board
+- Chat with specialized AI employees (solo or orchestrated)
+- Upload documents for Retrieval-Augmented Generation (RAG)
+- Import GitHub documentation into the knowledge base
+- Track analytics, notifications, roles, and billing-ready plans
+
+The monorepo is portfolio-quality and deployment-ready: FastAPI + PostgreSQL/pgvector backend, Next.js 15 frontend, Docker Compose, CI, OpenAPI docs, and tests.
+
+---
+
+## Architecture
+
+```text
+┌──────────────────┐          ┌─────────────────────┐
+│  Next.js 15 App  │  HTTPS   │  FastAPI (Python)   │
+│  Vercel / Docker │ ───────► │  Railway / Docker   │
+└──────────────────┘          └──────────┬──────────┘
+                                         │
+              ┌──────────────────────────┼──────────────────────────┐
+              ▼                          ▼                          ▼
+       ┌─────────────┐          ┌────────────────┐          ┌──────────────┐
+       │ PostgreSQL  │          │ OpenAI         │          │ Supabase     │
+       │ + pgvector  │          │ Responses API  │          │ Auth/Storage │
+       └─────────────┘          │ + Embeddings   │          └──────────────┘
+                                └────────────────┘
+```
+
+See [docs/architecture/overview.md](docs/architecture/overview.md) for layering, auth, and orchestration details.
+
+---
+
+## Features
+
+| Area | Capabilities |
+|------|--------------|
+| **Auth** | Signup, login, password reset, Supabase OAuth-ready |
+| **Dashboard** | Workspace overview, agents on duty, notifications |
+| **Projects** | Create/manage projects with status & GitHub repo link |
+| **Kanban** | Drag-and-drop columns with priorities & agent assignees |
+| **AI Chat** | Multi-agent conversations, orchestration toggle, history |
+| **AI Employees** | 7 specialized agents with prompts, tools, and memory |
+| **RAG** | PDF / MD / DOCX / TXT upload → chunk → embed → retrieve |
+| **GitHub** | OAuth connect + docs import into RAG |
+| **Files** | Drag & drop uploads (local or Supabase Storage) |
+| **Search** | Projects, tasks, and agents |
+| **Analytics** | Task distribution, message volume, document counts |
+| **Notifications** | Task, agent reply, and system events |
+| **Settings** | Profile, dark mode, GitHub, billing stubs, RBAC notes |
+| **Billing** | Free / Pro / Team / Enterprise architecture (Stripe-ready) |
+| **Mobile** | Responsive app shell and pages |
+
+---
+
+## Tech stack
+
+**Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style Radix UI, React Query, Zustand, Framer Motion, dnd-kit, Recharts, next-themes, Supabase JS
+
+**Backend:** FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, structlog, OpenAI SDK, pgvector, pypdf / python-docx
+
+**Data & infra:** PostgreSQL 16 + pgvector, Redis, Docker Compose, GitHub Actions CI
+
+**Deploy targets:** Vercel (frontend) · Railway (backend) · Supabase (auth/storage)
+
+---
+
+## Folder structure
+
+```text
+.
+├── frontend/                 # Next.js 15 application
+│   └── src/
+│       ├── app/              # App Router pages
+│       ├── components/       # UI + layout
+│       ├── lib/              # API client, demo data, supabase
+│       ├── stores/           # Zustand auth store
+│       └── types/
+├── backend/                  # FastAPI application
+│   ├── app/
+│   │   ├── api/v1/           # REST routes + OpenAPI
+│   │   ├── agents/           # Catalog + orchestration runtime
+│   │   ├── core/             # Config, security, deps
+│   │   ├── domain/           # Enums + Pydantic schemas
+│   │   ├── infrastructure/   # DB, repos, storage, GitHub
+│   │   ├── rag/              # Parse, chunk, embed, retrieve
+│   │   └── services/         # Application use-cases
+│   ├── alembic/              # Migrations (pgvector)
+│   └── tests/
+├── docker/                   # Dockerfiles + compose
+├── docs/                     # Architecture + screenshots
+├── scripts/                  # Dev helpers + screenshot capture
+└── .github/workflows/        # CI
+```
+
+---
+
+## Screenshots
+
+> Captured from the running app in demo mode. Replace anytime with `node scripts/capture-screenshots.cjs`.
+
+### Login
+![Login](docs/screenshots/01-login.png)
+
+### Dashboard
+![Dashboard](docs/screenshots/02-dashboard.png)
+
+### Project page
+![Project](docs/screenshots/03-project.png)
+
+### Kanban
+![Kanban](docs/screenshots/04-kanban.png)
+
+### AI Chat
+![Chat](docs/screenshots/05-chat.png)
+
+### Settings
+![Settings](docs/screenshots/06-settings.png)
+
+### Mobile view
+![Mobile](docs/screenshots/07-mobile.png)
+
+---
+
+## Installation
+
+### Prerequisites
+
+- Node.js 22+
+- Python 3.12+
+- Docker (for Postgres + pgvector)
+
+### 1. Clone & env
+
+```bash
+git clone <your-repo-url> ai-team-os
+cd ai-team-os
+cp .env.example .env
+```
+
+### 2. Database
+
+```bash
+docker compose -f docker/docker-compose.yml up -d db redis
+```
+
+### 3. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+### 4. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+App: [http://localhost:3000](http://localhost:3000)
+
+**Demo mode:** open `/login` → **Continue with demo workspace** (works without the API).
+
+Or use the helper script:
+
+```bash
+chmod +x scripts/dev.sh
+./scripts/dev.sh
+```
+
+---
+
+## Environment variables
+
+See [`.env.example`](.env.example). Important keys:
+
+| Variable | Purpose |
+|----------|---------|
+| `SECRET_KEY` | JWT signing |
+| `DATABASE_URL` | Async SQLAlchemy (`postgresql+asyncpg://…`) |
+| `DATABASE_URL_SYNC` | Alembic sync URL |
+| `OPENAI_API_KEY` | Responses API + embeddings (offline stubs if empty) |
+| `SUPABASE_URL` / keys | Auth + Storage |
+| `GITHUB_CLIENT_ID` / `SECRET` | GitHub OAuth + docs import |
+| `STRIPE_*` | Billing checkout |
+| `NEXT_PUBLIC_API_URL` | Frontend → API base |
+| `NEXT_PUBLIC_DEMO_MODE` | Force demo data on frontend |
+
+---
+
+## Docker setup
+
+Full stack:
+
+```bash
+cp .env.example .env
+docker compose -f docker/docker-compose.yml up --build
+```
+
+Services:
+
+| Service | Port |
+|---------|------|
+| `web` | 3000 |
+| `api` | 8000 |
+| `db` | 5432 |
+| `redis` | 6379 |
+
+---
+
+## Running locally (quick)
+
+1. `docker compose -f docker/docker-compose.yml up -d db`
+2. Backend: `uvicorn app.main:app --reload` (from `backend/` with venv)
+3. Frontend: `npm run dev` (from `frontend/`)
+4. Visit `/login` or use **Continue with demo workspace**
+
+Without OpenAI keys, agents respond with structured offline stubs; embeddings use deterministic local vectors so RAG still runs end-to-end.
+
+---
+
+## Deployment
+
+### Frontend (Vercel)
+
+1. Import the `frontend/` directory as a Vercel project
+2. Set `NEXT_PUBLIC_API_URL` to your Railway API URL
+3. Set Supabase public keys if using OAuth
+4. Deploy
+
+### Backend (Railway)
+
+1. Create a Railway service from `backend/` (or Docker via `docker/backend.Dockerfile`)
+2. Attach Postgres (enable `vector` extension) or use the `pgvector/pgvector` image
+3. Set env vars from `.env.example`
+4. Run `alembic upgrade head` on release
+5. Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+
+### Supabase
+
+- Enable Email + OAuth providers
+- Create storage bucket `project-files`
+- Copy URL, anon key, service role, JWT secret into `.env`
+
+---
+
+## API documentation
+
+Interactive OpenAPI UI:
+
+- Swagger: `/docs`
+- ReDoc: `/redoc`
+- Schema: `/openapi.json`
+
+Primary route groups under `/api/v1`:
+
+- `/auth` · `/users` · `/workspaces` · `/projects` · `/tasks`
+- `/agents` · `/chat` · `/documents` · `/notifications`
+- `/analytics` · `/search` · `/billing` · `/github`
+
+---
+
+## Testing
+
+```bash
+# Backend unit tests
+cd backend && source .venv/bin/activate
+PYTHONPATH=. pytest tests/unit -q
+
+# Frontend
+cd frontend
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Integration tests: set `RUN_INTEGRATION_TESTS=1` with a live database.
+
+CI runs on every push/PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+---
+
+## Roadmap
+
+- [ ] Streaming SSE for agent replies
+- [ ] Real-time presence (Redis / WebSockets)
+- [ ] Agent tool execution sandbox
+- [ ] Workspace invites + email notifications
+- [ ] Stripe Customer Portal
+- [ ] Evaluation harness for RAG quality
+- [ ] Mobile native shell (Expo)
+
+---
+
+## Contributing
+
+See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+
+1. Fork → feature branch
+2. Keep PRs focused; add tests
+3. Run lint + unit tests
+4. Open a PR with a clear description
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
+
+---
+
+## Future improvements
+
+- Stronger PydanticAI / Agents SDK tool graphs
+- Hybrid search (BM25 + vectors)
+- Per-agent evaluation dashboards
+- SOC2-oriented audit logging
+- Multi-region deployments
+
+---
+
+Built as an open-source, enterprise-quality reference for collaborative AI employee workspaces.
