@@ -68,3 +68,7 @@ Thumbs.db
 .cache/
 .turbo/
 .venv/
+
+.tools/
+.vercel/
+frontend/.vercel/

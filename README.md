@@ -277,26 +277,42 @@ Without OpenAI keys, agents respond with structured offline stubs; embeddings us
 
 ## Deployment
 
+Full guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
+### Architecture
+
+- **Frontend** → Vercel (`frontend/`, `vercel.json`)
+- **Backend** → Railway (`docker/backend.prod.Dockerfile`, `railway.toml`)
+- **Database / Storage / Auth** → Supabase
+
 ### Frontend (Vercel)
 
-1. Import the `frontend/` directory as a Vercel project
-2. Set `NEXT_PUBLIC_API_URL` to your Railway API URL
-3. Set Supabase public keys if using OAuth
-4. Deploy
+1. Import repo → Root Directory = `frontend`
+2. Env from `frontend/.env.production.example`
+3. Set `NEXT_PUBLIC_API_URL` to your Railway API URL (`…/api/v1`)
+4. Deploy (or merge to `main` with GitHub Actions secrets)
 
 ### Backend (Railway)
 
-1. Create a Railway service from `backend/` (or Docker via `docker/backend.Dockerfile`)
-2. Attach Postgres (enable `vector` extension) or use the `pgvector/pgvector` image
-3. Set env vars from `.env.example`
-4. Run `alembic upgrade head` on release
-5. Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+1. New service from this repo using `docker/backend.prod.Dockerfile`
+2. Env from `backend/.env.production.example`
+3. Point `DATABASE_URL*` at Supabase Postgres (enable `vector`)
+4. Set `CORS_ORIGINS` to the Vercel URL
+5. Health checks: `/health` and `/health/ready`
 
 ### Supabase
 
 - Enable Email + OAuth providers
+- `create extension if not exists vector;`
 - Create storage bucket `project-files`
-- Copy URL, anon key, service role, JWT secret into `.env`
+- Copy URL, anon key, service role, JWT secret
+
+### CI/CD
+
+- `.github/workflows/ci.yml` — lint, test, build on PR/push
+- `.github/workflows/deploy.yml` — deploy to Vercel + Railway on merge to `main`
+
+Required GitHub secrets are listed in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
